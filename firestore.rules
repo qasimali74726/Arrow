@@ -1,0 +1,437 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- VALIDATION HELPERS ---
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+             data.titleBadge is string && data.titleBadge.size() >= 1 && data.titleBadge.size() <= 40 &&
+             data.currentLevel is int && data.currentLevel >= 1 && data.currentLevel <= 500 &&
+             data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 500 &&
+             data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 10000000 &&
+             data.coins is int && data.coins >= 0 && data.coins <= 1000000 &&
+             data.gems is int && data.gems >= 0 && data.gems <= 100000 &&
+             data.loginStreak is int && data.loginStreak >= 0 && data.loginStreak <= 3650 &&
+             data.lastDailyClaimDay is int && data.lastDailyClaimDay >= 0 &&
+             data.equippedArrowSkin is string && data.equippedArrowSkin.size() >= 1 && data.equippedArrowSkin.size() <= 40 &&
+             data.equippedBoardTheme is string && data.equippedBoardTheme.size() >= 1 && data.equippedBoardTheme.size() <= 40 &&
+             data.ownedSkins is list && data.ownedSkins.size() >= 1 && data.ownedSkins.size() <= 50 &&
+             data.ownedSkins[0] is string &&
+             data.totalMoves is int && data.totalMoves >= 0 &&
+             data.totalSolves is int && data.totalSolves >= 0 &&
+             data.perfectSolves is int && data.perfectSolves >= 0 && data.perfectSolves <= data.totalSolves + 500 &&
+             data.totalSolveTimeSec is int && data.totalSolveTimeSec >= 0 &&
+             data.bestCombo is int && data.bestCombo >= 0 && data.bestCombo <= 1000 &&
+             data.referralCode is string && data.referralCode.size() >= 4 && data.referralCode.size() <= 20 &&
+             (!('referredBy' in data) || (data.referredBy is string && data.referredBy.size() <= 40)) &&
+             data.referralsCount is int && data.referralsCount >= 0 && data.referralsCount <= 10000 &&
+             (!('guildId' in data) || (data.guildId is string && data.guildId.size() <= 64)) &&
+             data.seasonalPoints is int && data.seasonalPoints >= 0 && data.seasonalPoints <= 1000000 &&
+             data.claimedSeasonTiers is list && data.claimedSeasonTiers.size() <= 20 &&
+             (data.claimedSeasonTiers.size() == 0 || data.claimedSeasonTiers[0] is int) &&
+             data.integrityDigest is string && data.integrityDigest.size() >= 16 && data.integrityDigest.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLevelProgress(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.levelNumber is int && data.levelNumber >= 1 && data.levelNumber <= 500 &&
+             data.bestMoves is int && data.bestMoves >= 1 && data.bestMoves <= 500 &&
+             data.bestScore is int && data.bestScore >= 0 && data.bestScore <= 50000 &&
+             data.bestTimeSec is int && data.bestTimeSec >= 0 && data.bestTimeSec <= 3600 &&
+             data.stars is int && data.stars >= 1 && data.stars <= 3 &&
+             data.solutionProof is string && data.solutionProof.size() >= 16 && data.solutionProof.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeaderboardEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 40 &&
+             data.avatarId is string && data.avatarId.size() >= 1 && data.avatarId.size() <= 40 &&
+             data.titleBadge is string && data.titleBadge.size() >= 1 && data.titleBadge.size() <= 40 &&
+             data.equippedArrowSkin is string && data.equippedArrowSkin.size() >= 1 && data.equippedArrowSkin.size() <= 40 &&
+             (!('guildTag' in data) || (data.guildTag is string && data.guildTag.size() <= 10)) &&
+             data.totalScore is int && data.totalScore >= 0 && data.totalScore <= 10000000 &&
+             data.highestLevel is int && data.highestLevel >= 1 && data.highestLevel <= 500 &&
+             data.perfectSolves is int && data.perfectSolves >= 0 && data.perfectSolves <= 5000 &&
+             data.integrityHash is string && data.integrityHash.size() >= 16 && data.integrityHash.size() <= 128 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCommunityPost(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 40 &&
+             data.authorAvatar is string && data.authorAvatar.size() >= 1 && data.authorAvatar.size() <= 40 &&
+             data.category in ['Strategy', 'Level Help', 'Showcase', 'Guild Recruitment'] &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 80 &&
+             data.body is string && data.body.size() >= 3 && data.body.size() <= 600 &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 100000 &&
+             data.likedBy is list && data.likedBy.size() <= 200 &&
+             (data.likedBy.size() == 0 || data.likedBy[0] is string) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGuild(data) {
+      return data.name is string && data.name.size() >= 3 && data.name.size() <= 40 &&
+             data.tag is string && data.tag.size() >= 2 && data.tag.size() <= 6 &&
+             data.description is string && data.description.size() <= 200 &&
+             data.emblemId is string && data.emblemId.size() >= 1 && data.emblemId.size() <= 40 &&
+             data.leaderId is string && data.leaderId.size() >= 1 && data.leaderId.size() <= 128 &&
+             data.memberIds is list && data.memberIds.size() >= 1 && data.memberIds.size() <= 30 &&
+             data.memberIds[0] is string &&
+             data.totalGuildScore is int && data.totalGuildScore >= 0 && data.totalGuildScore <= 100000000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidGuildMessage(data, guildId) {
+      return data.guildId is string && data.guildId == guildId &&
+             data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 40 &&
+             data.senderAvatar is string && data.senderAvatar.size() >= 1 && data.senderAvatar.size() <= 40 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 300 &&
+             data.memberIds is list && data.memberIds.size() >= 1 && data.memberIds.size() <= 30 &&
+             data.memberIds[0] is string &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMarketplaceListing(data) {
+      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 1 && data.sellerName.size() <= 40 &&
+             data.skinId is string && data.skinId.size() >= 1 && data.skinId.size() <= 40 &&
+             data.skinName is string && data.skinName.size() >= 1 && data.skinName.size() <= 40 &&
+             data.rarity in ['Rare', 'Epic', 'Mythic'] &&
+             data.priceCoins is int && data.priceCoins >= 50 && data.priceCoins <= 50000 &&
+             data.status in ['ACTIVE', 'SOLD', 'CANCELLED'] &&
+             (!('buyerId' in data) || (data.buyerId is string && data.buyerId.size() >= 1 && data.buyerId.size() <= 128)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidFeedbackReport(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.category in ['Bug Report', 'Balance', 'Feature Idea', 'Anti-Cheat'] &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 80 &&
+             data.description is string && data.description.size() >= 5 && data.description.size() <= 800 &&
+             data.appVersion is string && data.appVersion.size() >= 1 && data.appVersion.size() <= 20 &&
+             data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 60 &&
+             data.status == 'OPEN' &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReferralClaim(data) {
+      return data.claimerId is string && data.claimerId == request.auth.uid &&
+             data.referrerCode is string && data.referrerCode.size() >= 4 && data.referrerCode.size() <= 20 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarId', 'titleBadge', 'currentLevel',
+                         'highestLevel', 'totalScore', 'coins', 'gems', 'loginStreak',
+                         'lastDailyClaimDay', 'equippedArrowSkin', 'equippedBoardTheme',
+                         'ownedSkins', 'totalMoves', 'totalSolves', 'perfectSolves',
+                         'totalSolveTimeSec', 'bestCombo', 'referralCode', 'referralsCount',
+                         'seasonalPoints', 'claimedSeasonTiers', 'integrityDigest',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarId', 'titleBadge', 'currentLevel',
+                         'highestLevel', 'totalScore', 'coins', 'gems', 'loginStreak',
+                         'lastDailyClaimDay', 'equippedArrowSkin', 'equippedBoardTheme',
+                         'ownedSkins', 'totalMoves', 'totalSolves', 'perfectSolves',
+                         'totalSolveTimeSec', 'bestCombo', 'referralCode', 'referredBy',
+                         'referralsCount', 'guildId', 'seasonalPoints', 'claimedSeasonTiers',
+                         'integrityDigest', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().referralCode == existing().referralCode &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'titleBadge', 'currentLevel',
+                         'highestLevel', 'totalScore', 'coins', 'gems', 'loginStreak',
+                         'lastDailyClaimDay', 'equippedArrowSkin', 'equippedBoardTheme',
+                         'ownedSkins', 'totalMoves', 'totalSolves', 'perfectSolves',
+                         'totalSolveTimeSec', 'bestCombo', 'referredBy', 'referralsCount',
+                         'guildId', 'seasonalPoints', 'claimedSeasonTiers',
+                         'integrityDigest', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /level_history/{levelId} {
+        allow get: if isValidId(userId) && isValidId(levelId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(userId) && isValidId(levelId) &&
+                         isOwner(userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'levelNumber', 'bestMoves', 'bestScore',
+                           'bestTimeSec', 'stars', 'solutionProof', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'levelNumber', 'bestMoves', 'bestScore',
+                           'bestTimeSec', 'stars', 'solutionProof', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLevelProgress(incoming());
+
+        allow update: if isValidId(userId) && isValidId(levelId) &&
+                         isOwner(userId) &&
+                         isValidLevelProgress(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().levelNumber == existing().levelNumber &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'bestMoves', 'bestScore', 'bestTimeSec', 'stars', 'solutionProof', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(userId) && isValidId(levelId) && isOwner(userId);
+      }
+    }
+
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn() && resource.data.totalScore >= 0;
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'avatarId', 'titleBadge',
+                         'equippedArrowSkin', 'totalScore', 'highestLevel',
+                         'perfectSolves', 'integrityHash', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'avatarId', 'titleBadge',
+                         'equippedArrowSkin', 'guildTag', 'totalScore', 'highestLevel',
+                         'perfectSolves', 'integrityHash', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLeaderboardEntry(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidLeaderboardEntry(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'avatarId', 'titleBadge', 'equippedArrowSkin',
+                         'guildTag', 'totalScore', 'highestLevel', 'perfectSolves',
+                         'integrityHash', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    match /community_posts/{postId} {
+      allow get: if isSignedIn() && isValidId(postId);
+      allow list: if isSignedIn() && resource.data.likesCount >= 0;
+
+      allow create: if isSignedIn() &&
+                       isValidId(postId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().likesCount == 0 &&
+                       incoming().likedBy.size() == 0 &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'authorAvatar', 'category',
+                         'title', 'body', 'likesCount', 'likedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'authorAvatar', 'category',
+                         'title', 'body', 'likesCount', 'likedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCommunityPost(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(postId) &&
+                       isValidCommunityPost(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().authorId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['category', 'title', 'body', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'likedBy', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+    }
+
+    match /guilds/{guildId} {
+      allow get: if isSignedIn() && isValidId(guildId);
+      allow list: if isSignedIn() && resource.data.totalGuildScore >= 0;
+
+      allow create: if isSignedIn() &&
+                       isValidId(guildId) &&
+                       incoming().leaderId == request.auth.uid &&
+                       request.auth.uid in incoming().memberIds &&
+                       incoming().keys().hasAll([
+                         'name', 'tag', 'description', 'emblemId', 'leaderId',
+                         'memberIds', 'totalGuildScore', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'name', 'tag', 'description', 'emblemId', 'leaderId',
+                         'memberIds', 'totalGuildScore', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidGuild(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(guildId) &&
+                       isValidGuild(incoming()) &&
+                       incoming().leaderId == existing().leaderId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().leaderId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'tag', 'description', 'emblemId', 'memberIds', 'totalGuildScore', 'updatedAt'])) ||
+                         (incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'totalGuildScore', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(guildId) && existing().leaderId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(guildId) && isValidId(messageId) &&
+                      request.auth.uid in existing().memberIds;
+        allow list: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+
+        allow create: if isSignedIn() &&
+                         isValidId(guildId) && isValidId(messageId) &&
+                         exists(/databases/$(database)/documents/guilds/$(guildId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/guilds/$(guildId)).data.memberIds &&
+                         incoming().keys().hasAll([
+                           'guildId', 'senderId', 'senderName', 'senderAvatar',
+                           'text', 'memberIds', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'guildId', 'senderId', 'senderName', 'senderAvatar',
+                           'text', 'memberIds', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidGuildMessage(incoming(), guildId);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(guildId) && isValidId(messageId) &&
+                         existing().senderId == request.auth.uid;
+      }
+    }
+
+    match /marketplace/{listingId} {
+      allow get: if isSignedIn() && isValidId(listingId);
+      allow list: if isSignedIn() && (resource.data.status == 'ACTIVE' || resource.data.sellerId == request.auth.uid || resource.data.buyerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().keys().hasAll([
+                         'sellerId', 'sellerName', 'skinId', 'skinName',
+                         'rarity', 'priceCoins', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'sellerId', 'sellerName', 'skinId', 'skinName',
+                         'rarity', 'priceCoins', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidMarketplaceListing(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(listingId) &&
+                       existing().status == 'ACTIVE' &&
+                       isValidMarketplaceListing(incoming()) &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().skinId == existing().skinId &&
+                       incoming().priceCoins == existing().priceCoins &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (incoming().status == 'SOLD' &&
+                          incoming().buyerId == request.auth.uid &&
+                          existing().sellerId != request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'buyerId', 'updatedAt'])) ||
+                         (existing().sellerId == request.auth.uid &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && isValidId(listingId) && existing().sellerId == request.auth.uid;
+    }
+
+    match /feedback_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'category', 'subject', 'description',
+                         'appVersion', 'deviceModel', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'category', 'subject', 'description',
+                         'appVersion', 'deviceModel', 'status', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidFeedbackReport(incoming());
+
+      allow update, delete: if false;
+    }
+
+    match /referral_claims/{claimId} {
+      allow get: if isSignedIn() && isValidId(claimId) && claimId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.claimerId == request.auth.uid;
+
+      allow create: if isSignedIn() &&
+                       isValidId(claimId) &&
+                       claimId == request.auth.uid &&
+                       incoming().keys().hasAll(['claimerId', 'referrerCode', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['claimerId', 'referrerCode', 'createdAt', 'updatedAt']) &&
+                       isValidReferralClaim(incoming());
+
+      allow update, delete: if false;
+    }
+  }
+}

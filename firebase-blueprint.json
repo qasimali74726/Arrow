@@ -1,0 +1,243 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Player progression, cloud save, wallet, streaks, equipped cosmetics, and anti-cheat integrity digest.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the player." },
+        "displayName": { "type": "string", "description": "Public player display name." },
+        "avatarId": { "type": "string", "description": "Selected avatar identifier." },
+        "titleBadge": { "type": "string", "description": "Equipped player title badge." },
+        "currentLevel": { "type": "integer", "description": "Current active level number." },
+        "highestLevel": { "type": "integer", "description": "Highest unlocked level number." },
+        "totalScore": { "type": "integer", "description": "Cumulative validated player score." },
+        "coins": { "type": "integer", "description": "Soft currency balance." },
+        "gems": { "type": "integer", "description": "Premium earned currency balance." },
+        "loginStreak": { "type": "integer", "description": "Consecutive daily login streak." },
+        "lastDailyClaimDay": { "type": "integer", "description": "Epoch day of last daily reward claim." },
+        "equippedArrowSkin": { "type": "string", "description": "Equipped cosmetic arrow skin ID." },
+        "equippedBoardTheme": { "type": "string", "description": "Equipped board theme ID." },
+        "ownedSkins": { "type": "array", "description": "Unlocked cosmetic skin IDs." },
+        "totalMoves": { "type": "integer", "description": "Total puzzle moves executed." },
+        "totalSolves": { "type": "integer", "description": "Total puzzles solved." },
+        "perfectSolves": { "type": "integer", "description": "Levels solved within par moves (3 stars)." },
+        "totalSolveTimeSec": { "type": "integer", "description": "Cumulative solve time in seconds." },
+        "bestCombo": { "type": "integer", "description": "Highest chain clear combo achieved." },
+        "referralCode": { "type": "string", "description": "Player's unique invite referral code." },
+        "referredBy": { "type": "string", "description": "Optional referral code claimed by this player." },
+        "referralsCount": { "type": "integer", "description": "Number of referrals credited." },
+        "guildId": { "type": "string", "description": "Optional joined guild ID." },
+        "seasonalPoints": { "type": "integer", "description": "Aurora Frost seasonal event points." },
+        "claimedSeasonTiers": { "type": "array", "description": "List of claimed seasonal tier indices." },
+        "integrityDigest": { "type": "string", "description": "Anti-cheat SHA-256 verification digest." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last sync server timestamp." }
+      },
+      "required": [
+        "userId", "displayName", "avatarId", "titleBadge", "currentLevel",
+        "highestLevel", "totalScore", "coins", "gems", "loginStreak",
+        "lastDailyClaimDay", "equippedArrowSkin", "equippedBoardTheme",
+        "ownedSkins", "totalMoves", "totalSolves", "perfectSolves",
+        "totalSolveTimeSec", "bestCombo", "referralCode", "referralsCount",
+        "seasonalPoints", "claimedSeasonTiers", "integrityDigest",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LevelProgress": {
+      "title": "LevelProgress",
+      "description": "Per-level cloud save and anti-cheat solution proof.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "levelNumber": { "type": "integer" },
+        "bestMoves": { "type": "integer" },
+        "bestScore": { "type": "integer" },
+        "bestTimeSec": { "type": "integer" },
+        "stars": { "type": "integer" },
+        "solutionProof": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "levelNumber", "bestMoves", "bestScore",
+        "bestTimeSec", "stars", "solutionProof", "createdAt", "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public competitive leaderboard standing without PII.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "avatarId": { "type": "string" },
+        "titleBadge": { "type": "string" },
+        "equippedArrowSkin": { "type": "string" },
+        "guildTag": { "type": "string" },
+        "totalScore": { "type": "integer" },
+        "highestLevel": { "type": "integer" },
+        "perfectSolves": { "type": "integer" },
+        "integrityHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "avatarId", "titleBadge",
+        "equippedArrowSkin", "totalScore", "highestLevel",
+        "perfectSolves", "integrityHash", "createdAt", "updatedAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Community forum post for player discussions and puzzle tips.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatar": { "type": "string" },
+        "category": { "type": "string", "enum": ["Strategy", "Level Help", "Showcase", "Guild Recruitment"] },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "likesCount": { "type": "integer" },
+        "likedBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorId", "authorName", "authorAvatar", "category",
+        "title", "body", "likesCount", "likedBy", "createdAt", "updatedAt"
+      ]
+    },
+    "Guild": {
+      "title": "Guild",
+      "description": "Player guild for team coordination and collective scoring.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "tag": { "type": "string" },
+        "description": { "type": "string" },
+        "emblemId": { "type": "string" },
+        "leaderId": { "type": "string" },
+        "memberIds": { "type": "array" },
+        "totalGuildScore": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "tag", "description", "emblemId", "leaderId",
+        "memberIds", "totalGuildScore", "createdAt", "updatedAt"
+      ]
+    },
+    "GuildMessage": {
+      "title": "GuildMessage",
+      "description": "Real-time guild chat message with denormalized memberIds.",
+      "type": "object",
+      "properties": {
+        "guildId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderAvatar": { "type": "string" },
+        "text": { "type": "string" },
+        "memberIds": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "guildId", "senderId", "senderName", "senderAvatar",
+        "text", "memberIds", "createdAt", "updatedAt"
+      ]
+    },
+    "MarketplaceListing": {
+      "title": "MarketplaceListing",
+      "description": "In-game economy marketplace listing for trading cosmetic skins.",
+      "type": "object",
+      "properties": {
+        "sellerId": { "type": "string" },
+        "sellerName": { "type": "string" },
+        "skinId": { "type": "string" },
+        "skinName": { "type": "string" },
+        "rarity": { "type": "string", "enum": ["Rare", "Epic", "Mythic"] },
+        "priceCoins": { "type": "integer" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SOLD", "CANCELLED"] },
+        "buyerId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sellerId", "sellerName", "skinId", "skinName",
+        "rarity", "priceCoins", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "FeedbackReport": {
+      "title": "FeedbackReport",
+      "description": "Bug report or player feedback submission.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "category": { "type": "string", "enum": ["Bug Report", "Balance", "Feature Idea", "Anti-Cheat"] },
+        "subject": { "type": "string" },
+        "description": { "type": "string" },
+        "appVersion": { "type": "string" },
+        "deviceModel": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "category", "subject", "description",
+        "appVersion", "deviceModel", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "ReferralClaim": {
+      "title": "ReferralClaim",
+      "description": "One-time referral code claim record per player.",
+      "type": "object",
+      "properties": {
+        "claimerId": { "type": "string" },
+        "referrerCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["claimerId", "referrerCode", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private player profile, wallet, stats, cosmetics, and cloud save state."
+    },
+    "/users/{userId}/level_history/{levelId}": {
+      "schema": { "$ref": "#/entities/LevelProgress" },
+      "description": "Per-level cloud progress and anti-cheat solution proof."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Global leaderboard standings without PII."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Community forum posts and strategy discussions."
+    },
+    "/guilds/{guildId}": {
+      "schema": { "$ref": "#/entities/Guild" },
+      "description": "Player guilds for collaborative scoring and coordination."
+    },
+    "/guilds/{guildId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/GuildMessage" },
+      "description": "Guild chat messages scoped by denormalized memberIds."
+    },
+    "/marketplace/{listingId}": {
+      "schema": { "$ref": "#/entities/MarketplaceListing" },
+      "description": "Virtual asset marketplace for trading cosmetic skins."
+    },
+    "/feedback_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/FeedbackReport" },
+      "description": "Player bug reports and feedback."
+    },
+    "/referral_claims/{claimId}": {
+      "schema": { "$ref": "#/entities/ReferralClaim" },
+      "description": "One-time referral claims keyed by claimer UID."
+    }
+  }
+}

@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">Arrow Drift</string>
+    <string name="tagline">Tactical Directional Puzzle</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_in_subtitle">Sync progress, compete globally, and join guilds</string>
+    <string name="offline_banner">Offline Mode — Progress cached locally &amp; will auto-sync</string>
+    <string name="share_chooser_title">Share Arrow Drift Result</string>
+    <string name="notif_channel_name">Daily Challenges &amp; Streaks</string>
+    <string name="notif_channel_desc">Reminders for daily rewards, login streaks, and seasonal events</string>
+</resources>
